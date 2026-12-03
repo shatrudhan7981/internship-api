@@ -1,15 +1,24 @@
 # Internship API
 
-Internship list karne ke liye Backend API banaya hai.
-Node.js + Express + SQLite use kiya hai.
+Node.js + Express + SQLite se bana Internship Listing API.
 
-## Kaise Chalaye
+## Features
+- Frontend Form (index.html) se internship add karo
+- GET /api/internships - Saari internships dekho
+- POST /api/internships - Nayi internship add karo
+- Server-side Validation - Title min 3 chars, Company/Location required
+- Security - Secure Headers (X-Frame-Options, nosniff, XSS-Protection)
+- Rate Limiting - 100 requests / 15 min per IP
+- Body Limit - 10kb, SQL Injection safe (Parameterized Queries)
+
+## Run Locally
 npm install
 npm start
+Open http://localhost:3000
 
-## API
-GET /api/internships - Sabhi internship dekho
-POST /api/internships - Nayi internship add karo
+## API Example
+POST /api/internships
+{"title":"Web Dev Intern","company":"TechNova","location":"Remote","stipend":"10000","duration":"3 Months"}
 
-## Tech
-Node.js, Express, SQLite, CORS
+## Live
+Deploy on Render - Build: npm install, Start: npm start
