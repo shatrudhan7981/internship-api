@@ -1,31 +1,83 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Internship Apply</title>
-<style>body{font-family:sans-serif;max-width:600px;margin:30px auto;padding:20px}input{width:100%;padding:10px;margin:8px 0}button{padding:10px 20px;background:green;color:white;border:0}.card{border:1px solid #ddd;padding:10px;margin:10px 0}</style>
-</head><body>
-<h2>Internship Apply Form</h2>
-<input id="title" placeholder="Title - ex: Web Dev Intern">
-<input id="company" placeholder="Company">
-<input id="location" placeholder="Location">
-<input id="stipend" placeholder="Stipend">
-<input id="duration" placeholder="Duration">
-<button onclick="submitForm()">Submit</button>
-<p id="msg"></p>
-<h3>All Internships</h3>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship Board - Find Internships</title>
+<style>
+*{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;max-width:900px;margin:0 auto;padding:16px;background:#f6f7fb;color:#111}
+header{background:#111;color:#fff;padding:20px;border-radius:12px} header h1{margin:0 0 6px} header p{margin:0;opacity:.85}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0} .controls input,.controls select{padding:12px;border:1px solid #ccc;border-radius:8px;flex:1;min-width:140px;font-size:16px}
+button{padding:12px 18px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;font-size:16px} button:focus,input:focus,select:focus{outline:3px solid #f59e0b;outline-offset:2px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:12px 0} .card h3{margin:0 0 6px} .badge{display:inline-block;background:#e0f2fe;padding:4px 10px;border-radius:20px;font-size:13px;margin:2px}
+#status{text-align:center;padding:20px;font-weight:600} form{background:#fff;padding:16px;border-radius:12px;border:1px solid #e5e7eb} form input{display:block;width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+.error{color:#b91c1c;font-weight:700} .success{color:#15803d;font-weight:700}
+@media(max-width:400px){body{padding:10px} .controls{flex-direction:column} h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header><h1>🎓 Internship Board</h1><p>Search, filter and apply for internships. Works on mobile + keyboard.</p></header>
+
+<div class="controls" role="search">
+<label>Search <input id="search" placeholder="Search title or company... e.g. Web Dev"></label>
+<label>Domain <select id="domain"><option value="">All Domains</option><option>Web Dev</option><option>Design</option><option>Marketing</option><option>Data</option></select></label>
+<label>Work Mode <select id="mode"><option value="">All Modes</option><option>Remote</option><option>On-site</option><option>Hybrid</option></select></label>
+<button onclick="load()">Search</button>
+</div>
+
+<div id="status" aria-live="polite">Loading internships...</div>
 <div id="list"></div>
+
+<h2>Post a New Internship</h2>
+<form onsubmit="return submitForm(event)">
+<input id="title" placeholder="Title - ex: Web Dev Intern" required>
+<input id="company" placeholder="Company" required>
+<input id="location" placeholder="Location - ex: Jaipur / Remote" required>
+<input id="stipend" placeholder="Stipend - ex: 10000/month" required>
+<input id="duration" placeholder="Duration - ex: 3 months" required>
+<input id="email" type="email" placeholder="Contact Email" required>
+<button type="submit">Submit Internship</button>
+<p id="msg" aria-live="polite"></p>
+</form>
+
 <script>
+const demo=[
+{id:1,title:"Web Dev Intern",company:"TechStart",domain:"Web Dev",mode:"Remote",location:"Remote",stipend:"10000/month",duration:"3 months"},
+{id:2,title:"UI Design Intern",company:"DesignHub",domain:"Design",mode:"Hybrid",location:"Jaipur",stipend:"8000/month",duration:"2 months"},
+{id:3,title:"Data Intern",company:"DataLab",domain:"Data",mode:"On-site",location:"Delhi",stipend:"12000/month",duration:"6 months"},
+{id:4,title:"Marketing Intern",company:"GrowUp",domain:"Marketing",mode:"Remote",location:"Remote",stipend:"5000/month",duration:"2 months"}
+];
+let allData=[...demo];
 async function load(){
-  let r = await fetch('/api/internships');
-  let d = await r.json();
-  document.getElementById('list').innerHTML = d.map(x=>`<div class=card><b>${x.title}</b><br>${x.company} - ${x.location}<br>Stipend: ${x.stipend} | ${x.duration}</div>`).join('');
+  const s=document.getElementById('status'); const list=document.getElementById('list');
+  s.textContent='Loading internships...'; list.innerHTML='';
+  console.log('[INFO] Loading internships - search:', document.getElementById('search').value);
+  try{
+    let r=await fetch('/api/internships'); if(!r.ok) throw new Error('server error');
+    let d=await r.json(); if(Array.isArray(d)&&d.length) allData=d;
+  }catch(e){ console.log('[WARN] Using demo data, API not available'); }
+  let q=document.getElementById('search').value.toLowerCase();
+  let dom=document.getElementById('domain').value; let mo=document.getElementById('mode').value;
+  let filtered=allData.filter(x=>(!q|| (x.title+x.company).toLowerCase().includes(q)) && (!dom||x.domain===dom) && (!mo||x.mode===mo));
+  if(!filtered.length){ s.innerHTML='No internships found. Try another search. <br><button onclick="resetFilters()">Reset Filters</button>'; return; }
+  s.textContent=filtered.length+' internships found';
+  list.innerHTML=filtered.map(x=>`<div class="card"><h3>${x.title}</h3><p><b>${x.company}</b> - ${x.location}</p><span class="badge">${x.domain||'General'}</span><span class="badge">${x.mode||'Remote'}</span><span class="badge">₹ ${x.stipend}</span><span class="badge">${x.duration}</span><br><br><button onclick="applyJob('${x.title}')">Apply Now</button></div>`).join('');
 }
-async function submitForm(){
-  let data = {title:title.value, company:company.value, location:location.value, stipend:stipend.value, duration:duration.value};
-  if(!data.title || data.title.length<3){ msg.innerText='Title kam se kam 3 letters ka hona chahiye'; return; }
-  if(!data.company || !data.location){ msg.innerText='Company aur Location bharna jaruri hai'; return; }
-  let r = await fetch('/api/internships',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  let j = await r.json();
-  msg.innerText = j.error ? j.error : 'Ho gaya! Add ho gayi';
-  load();
+function resetFilters(){ document.getElementById('search').value=''; document.getElementById('domain').value=''; document.getElementById('mode').value=''; load(); }
+function applyJob(t){ alert('Applied for: '+t+'\nWe will contact you on email. (Demo)'); console.log('[INFO] Applied for internship:', t); }
+async function submitForm(e){
+  e.preventDefault();
+  let data={title:title.value.trim(),company:company.value.trim(),location:location.value.trim(),stipend:stipend.value.trim(),duration:duration.value.trim(),email:email.value.trim()};
+  let msg=document.getElementById('msg');
+  if(!data.title||data.title.length<3){ msg.textContent='Title kam se kam 3 letters ka hona chahiye'; msg.className='error'; return false; }
+  if(!data.company||!data.location){ msg.textContent='Company aur Location bharna zaroori hai'; msg.className='error'; return false; }
+  if(!data.email.includes('@')||!data.email.includes('.')){ msg.textContent='Sahi email likho - ex: name@gmail.com'; msg.className='error'; return false; }
+  if(allData.some(x=>x.title.toLowerCase()===data.title.toLowerCase() && x.company.toLowerCase()===data.company.toLowerCase())){ msg.textContent='Ye internship pehle se hai - duplicate nahi daal sakte'; msg.className='error'; return false; }
+  try{ await fetch('/api/internships',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); }catch(err){ console.log('[INFO] Saved locally - API offline'); }
+  allData.unshift({domain:'General',mode:'Remote',...data}); msg.textContent='Success! Internship add ho gaya.'; msg.className='success'; console.log('[INFO] New internship posted:', data.title); load(); return false;
 }
 load();
-</script></body></html>
+document.getElementById('search').addEventListener('input',load);
+</script>
+</body>
+</html>
